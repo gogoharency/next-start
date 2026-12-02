@@ -28,10 +28,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ### 样式职责
 
+- 新增页面或较大改版时，先给出「区域 → 组件」映射表（区域 / 使用组件 / 关键 props），确认后再进入实现；小改动不要求。
 - Ant Design 提供 Button、Form、Table、Select、Modal、Drawer 等交互组件。优先使用组件公开的属性和行为接口。
 - Tailwind CSS 负责页面布局、网格、间距、宽高、断点和自定义内容的样式。布局样式优先落在业务容器上，例如用外层 `flex flex-wrap items-center gap-3` 排列工具栏按钮。
 - 通过现有 `ConfigProvider` 集中配置 Ant Design 的主题和语言。品牌色等需要在两套系统中共用的值，沿用已有设计变量或主题入口，避免在页面里各维护一份。
-- 定制 Ant Design 组件外观时，优先使用主题 Token 或组件 Token。局部定制使用当前版本公开支持的 `className`、`classNames` 或 `styles`。禁止依赖内部 DOM 结构、运行时生成的类名或全局 `.ant-*` 覆盖。
+- 定制 Ant Design 组件外观时，优先使用主题 Token 或组件 Token。局部定制用 `classNames` / `styles` 语义槽；`className` 只用于布局类（外边距、宽度等），改颜色、圆角、边框等组件已声明的属性不生效。
+- 禁止依赖内部 DOM 结构、运行时生成的类名或全局 `.ant-*` 覆盖。
 - Tailwind 条件样式使用包含完整类名的静态映射，例如 `{ success: 'text-green-600', error: 'text-red-600' }`。运行时才确定的值可通过 `style` 或 CSS 变量传入。
 
 ### SSR、基础样式与层叠顺序
@@ -39,6 +41,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 沿用现有 Provider 和 SSR 样式入口。App Router 使用 Ant Design CSS-in-JS 且需要新建首屏样式注入时，按当前版本的官方集成方式接入 `@ant-design/nextjs-registry`。主题 Provider 可以封装成 Client Component，根布局继续保留服务端边界。
 - 全局 CSS 集中管理。改动 Tailwind Preflight、Ant Design `reset.css` 或 CSS 层叠顺序前，先确认现有的基础样式来源。新增第二套 reset 时，明确它的级联层和启用原因。
 - 使用 CSS `@layer` 协调优先级时，同时核对 Ant Design 样式的入层方式和 Tailwind 主版本。SSR 时确认层顺序声明早于对应层的注入样式。避免通过全局 `!important` 解决样式冲突。
+- 现状已确认：Tailwind 4 的 preflight 输出在 `@layer base` 内，Ant Design 的 CSS-in-JS 样式未分层；未分层样式优先于一切分层样式，因此 preflight 不会覆盖组件样式。不要为此删除 preflight，也不要引入 scoped-preflight 之类插件。
+- 不要用 `StyleProvider` 的 `layer` 能力把 Ant Design 样式塞进 CSS 层：组件库会据此关闭运行时样式注入，弹层和按需挂载的组件可能丢失样式。
 - 改动 Provider、主题或全局样式后，验证直接刷新和客户端路由跳转。重点检查 Button、Form、Table，以及 Select、Modal 等弹层的首屏样式、定位和层级。
 
 ## 数据、表单与交互
