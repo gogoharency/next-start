@@ -8,44 +8,50 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## 前端页面设计约定
+## 开工前检查
 
-### 技术基线
-- UI 库：Ant Design v6（6.7.2）+ Next.js 16 App Router + React 19 + Tailwind CSS 4
-- 不擅自新增依赖；antd 组件已能覆盖的场景，禁止再引入第二套 UI 库
-- 只用 antd v6 现行 API，禁止 v3/v4 弃用写法（`Form.create`、`Icon` 组件、`Modal.method` 旧签名等）
+- 先读取 `package.json`、锁文件和相关配置，确认 Next.js、React、Ant Design、Tailwind CSS 的版本，以及已有脚本、路径别名和包管理器。
+- 从受影响的路由、组件和调用方入手，复用现有主题、请求层、组件和工具。新增依赖须有明确用途，并使用项目已有的包管理器维护锁文件。
+- 沿用现有目录结构。新增代码时，路由入口放在 `app/`，业务实现放在对应模块，跨业务复用的组件和工具放在现有共享目录。若项目使用 `src/`，沿用该布局。
+- 路由文件负责处理路由参数、读取页面所需数据和组合界面。复杂业务逻辑放在对应业务模块。共享层不得反向依赖具体页面或业务模块。
 
-### 方案输出格式
-页面草图/原型必须先给「区域 → 组件」映射，再给实现代码：
+## Next.js 与 TypeScript
 
-| 区域 | 使用组件 | 说明 |
-| --- | --- | --- |
-| 顶部筛选 | `Form` + `Input` / `Select` / `DatePicker` | 用 `Form.Item` 包裹 |
-| 操作区 | `Space` + `Button` | 主次按钮靠 `type` 区分 |
-| 数据列表 | `Table` | 分页用内置 `pagination` |
+- App Router 的页面和布局默认保留为 Server Component。在需要状态、事件、效果、浏览器 API 或客户端上下文的入口使用 `'use client'`，尽量将边界收在交互组件或 Provider。
+- 服务端访问数据库、内部接口和私密环境变量。只供服务端使用的模块可用 `server-only` 明确边界。传给 Client Component 的数据必须可被 React 序列化，并且只包含页面需要公开的字段。
+- Server Component 优先调用已有的服务端数据函数。供浏览器或外部调用方使用的 HTTP 接口按项目约定放在 Route Handler。写操作沿用项目现有的 Server Action 或接口方案。
+- 服务端对外部输入做运行时校验，并在读取或写入受保护资源时校验权限。维护调用方依赖的响应结构和错误语义。
+- 修改数据读取或写入时，检查缓存范围、用户隔离和更新后的失效行为。用户私有数据禁止进入跨用户共享的缓存。
+- 保持 TypeScript 类型检查。外部输入先校验再收窄。禁止通过 `any`、双重断言或关闭检查绕过类型错误。
 
-### 布局与样式
-- 栅格、间距、对齐优先用 antd 的 `Row` / `Col` / `Space` / `Flex`
-- 确实没有对应 antd 组件时，允许用 Tailwind 的 `flex` / `gap` 手写，但要在方案里说明原因
-- 颜色、圆角、间距、字体、阴影一律取 antd theme token，业务代码不写死色值
-- 标准组件不满足时依次退让：`ConfigProvider` 主题覆盖 → 组合现有组件 → 自定义，自定义须说明理由
-- antd 组件的外观只通过 token 改，不叠加 Tailwind 类去改；Tailwind 只用于排版和自有元素
+## Ant Design 与 Tailwind CSS
 
-### 主题与明暗模式（已定：只做亮色）
-- `ConfigProvider` 固定 `theme.defaultAlgorithm`，暂不提供暗色
-- `globals.css` 禁止写 `prefers-color-scheme` 媒体查询：antd 组件不会跟着切，会出现「背景变暗、组件仍亮」的半暗状态
-- `globals.css` 里的 `--background` / `--foreground` 只服务于 Tailwind 的 `bg-background` / `text-foreground` 工具类，不参与主题切换，不要往里加暗色取值
-- 将来要支持暗色：改用 `theme.darkAlgorithm`，并让 CSS 变量与 algorithm 联动切换，两者必须同时改
+### 样式职责
 
-### Tailwind 的定位（已定：antd 优先，Tailwind 兜底）
-- 能用 antd 组件实现的一律用 antd；Tailwind 只用于 antd 覆盖不到的排版细节，如容器留白、少量布局微调
-- 若某区域 antd 没有对应组件、需要用 Tailwind 手写，方案里必须点明原因
-- `globals.css` 用 Tailwind v4 默认的 `@import "tailwindcss"` 即可，不需要 scoped-preflight 之类插件
-- 原因（已实测）：Tailwind v4 的 preflight 产出在 `@layer base` 里，而 antd 的 cssinjs 样式不分层；CSS 规范中未分层样式优先于一切分层样式，所以 preflight 覆盖不到 antd
-- 因此也不要用 Tailwind 类去改 antd 组件外观——utilities 同样压在未分层的 antd 之下；外观一律走 theme token
-- 不要把 antd 塞进 CSS 层（`StyleProvider layer`）：antd 会据此启用 zeroRuntime、关闭运行时样式注入，弹窗/下拉等按需挂载的组件可能没有样式
+- Ant Design 提供 Button、Form、Table、Select、Modal、Drawer 等交互组件。优先使用组件公开的属性和行为接口。
+- Tailwind CSS 负责页面布局、网格、间距、宽高、断点和自定义内容的样式。布局样式优先落在业务容器上，例如用外层 `flex flex-wrap items-center gap-3` 排列工具栏按钮。
+- 通过现有 `ConfigProvider` 集中配置 Ant Design 的主题和语言。品牌色等需要在两套系统中共用的值，沿用已有设计变量或主题入口，避免在页面里各维护一份。
+- 定制 Ant Design 组件外观时，优先使用主题 Token 或组件 Token。局部定制使用当前版本公开支持的 `className`、`classNames` 或 `styles`。禁止依赖内部 DOM 结构、运行时生成的类名或全局 `.ant-*` 覆盖。
+- Tailwind 条件样式使用包含完整类名的静态映射，例如 `{ success: 'text-green-600', error: 'text-red-600' }`。运行时才确定的值可通过 `style` 或 CSS 变量传入。
 
-### 工程落点
-- 全局主题：`app/providers.tsx`（`ConfigProvider` + `theme` + `zh_CN` locale）；`app/layout.tsx` 用 `<AntdRegistry>` 包裹 `children`
-- 页面文件：`app/<route>/page.tsx`；可复用业务组件：`components/`
-- 不手改 `layout.tsx` 顶部的 nextjs-agent-rules 注释块（由 `next dev` 自动维护）
+### SSR、基础样式与层叠顺序
+
+- 沿用现有 Provider 和 SSR 样式入口。App Router 使用 Ant Design CSS-in-JS 且需要新建首屏样式注入时，按当前版本的官方集成方式接入 `@ant-design/nextjs-registry`。主题 Provider 可以封装成 Client Component，根布局继续保留服务端边界。
+- 全局 CSS 集中管理。改动 Tailwind Preflight、Ant Design `reset.css` 或 CSS 层叠顺序前，先确认现有的基础样式来源。新增第二套 reset 时，明确它的级联层和启用原因。
+- 使用 CSS `@layer` 协调优先级时，同时核对 Ant Design 样式的入层方式和 Tailwind 主版本。SSR 时确认层顺序声明早于对应层的注入样式。避免通过全局 `!important` 解决样式冲突。
+- 改动 Provider、主题或全局样式后，验证直接刷新和客户端路由跳转。重点检查 Button、Form、Table，以及 Select、Modal 等弹层的首屏样式、定位和层级。
+
+## 数据、表单与交互
+
+- Ant Design Form 管理表单字段值、校验和错误提示。服务端写入时再校验一次。提交期间提供加载反馈，并根据操作性质防止重复提交。
+- 交互页面按实际场景处理加载、空数据、失败和成功状态。请求失败后保留可继续编辑的输入，并提供适当的重试入口。
+- 远程筛选、分页和排序保持同一查询状态来源。需要刷新恢复、分享或支持前进后退时，将这些状态同步到 URL。
+- 保留语义标签、键盘操作和可见的焦点状态。纯图标按钮提供可访问名称。表单错误应与字段对应。
+- 密钥和服务端凭据只保存在服务端。仅对可公开的值使用 `NEXT_PUBLIC_`。日志和错误响应不得输出凭据或用户敏感数据。
+
+## 验证与交付
+
+- 以 `package.json` 的实际脚本为准，执行与本次改动相关的 lint、类型检查、测试和构建。已有脚本或校验流程优先复用。
+- 涉及业务流程时，通过正常页面入口验证主流程与受影响的异常分支。涉及布局或全局样式时，检查窄屏、桌面和受影响的键盘交互。
+- 修改权限、数据写入或缓存行为时，覆盖对应的权限边界、重复操作和数据刷新场景。修复回归时，优先使用现有测试覆盖缺失的用例。
+- 交付说明包含变更文件、行为变化、验证结果和建议提交信息。如有验证无法执行，写明具体原因。
