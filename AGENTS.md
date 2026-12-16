@@ -8,6 +8,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## 1. 工作范围与 Git
+
+- 只允许在本地修改任务所需的文件。保留用户已有改动，避免顺手重构、全量格式化或升级依赖。
+- 禁止执行任何 Git 操作，包括 `git status`、`git diff`、`git add`、`git commit`、`git push`、`git reset`、`git checkout`、`git stash`、`git rebase` 和 `git merge`。
+- 禁止创建或切换分支，禁止修改 `.git` 目录下的任何内容。
+- 由用户自行提交。交付时列出修改的文件、已执行的验证及结果，并给出建议的提交信息。
+
 ## 开工前检查
 
 - 先读取 `package.json`、锁文件和相关配置，确认 Next.js、React、Ant Design、Tailwind CSS 的版本，以及已有脚本、路径别名和包管理器。
