@@ -25,7 +25,7 @@ const columns: TableColumnsType<Role> = [
 ];
 
 export default function RoleList() {
-  const table = useTable();
+  const table = useTable(["rolename"]);
   const rolename = table.params.get("rolename")?.trim() ?? "";
   const { page, pageSize } = table;
   const params = { rolename: rolename || undefined, page, pageSize };
@@ -41,8 +41,8 @@ export default function RoleList() {
         <SearchForm<{ rolename: string }>
           key={rolename}
           initialValues={{ rolename }}
-          onSearch={table.search}
-          onReset={table.reset}
+          onSearch={(values) => table.search(values, refresh)}
+          onReset={() => table.reset(refresh)}
           loading={isFetching}
         >
           <Form.Item name="rolename" label="角色名称">

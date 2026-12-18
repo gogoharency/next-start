@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Button, Form } from "antd";
 import type { SearchFormProps } from "./types";
 
@@ -13,9 +13,16 @@ export default function SearchForm<T extends object>({
   loading,
 }: SearchFormProps<T>) {
   const [expanded, setExpanded] = useState(false);
+  const [form] = Form.useForm<T>();
+
+  // Activity 恢复页面时，丢弃离开前未提交的草稿。
+  useLayoutEffect(() => {
+    if (form.isFieldsTouched()) form.resetFields();
+  }, [form]);
 
   return (
     <Form<T>
+      form={form}
       initialValues={initialValues}
       onFinish={onSearch}
       onReset={onReset}
