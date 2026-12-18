@@ -5,7 +5,8 @@ import DataTable from "@/components/DataTable";
 import SearchForm from "@/components/SearchForm";
 import { useTable } from "@/hooks/useTable";
 import type { Role } from "./roles.types";
-import { useRolesQuery } from "./useRolesQuery";
+import { useQuery } from "@tanstack/react-query";
+import { getRoles } from "./roles.api";
 
 const columns: TableColumnsType<Role> = [
   { title: "ID", dataIndex: "id", width: 72 },
@@ -27,7 +28,11 @@ export default function RoleList() {
   const table = useTable();
   const rolename = table.params.get("rolename")?.trim() ?? "";
   const { page, pageSize } = table;
-  const { data, isFetching, isError, refetch } = useRolesQuery({ rolename, page, pageSize });
+  const params = { rolename: rolename || undefined, page, pageSize };
+  const { data, isFetching, isError, refetch } = useQuery({
+    queryKey: ["roles", params],
+    queryFn: ({ signal }) => getRoles(params, signal),
+  });
   const refresh = () => void refetch();
 
   return (
