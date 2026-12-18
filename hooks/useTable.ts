@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTableStore } from "@/stores/useTableStore";
 
-export function useTable(filterKeys: readonly string[]) {
+export function useTable() {
   const params = useSearchParams();
   const pathname = usePathname();
   const setTableUrl = useTableStore((state) => state.setTableUrl);
@@ -29,27 +29,18 @@ export function useTable(filterKeys: readonly string[]) {
     }
   }
 
-  function search(values: Record<string, string>, refresh: () => void) {
+  function search(values: Record<string, string>) {
+    console.log(values)
     const next = new URLSearchParams();
-    for (const key of filterKeys) {
-      const value = values[key]?.trim();
-      if (value) next.set(key, value);
-    }
-
-    // 查询和重置都回到第一页。只有实际查询条件不变时才需要主动刷新。
-    const unchanged = filterKeys.every(
-      key => (params.get(key)?.trim() ?? "") === (next.get(key) ?? ""),
-    );
-    if (page === 1 && unchanged) {
-      refresh();
-      return;
+    for (const [key, value] of Object.entries(values)) {
+      if (value?.trim()) next.set(key, value.trim());
     }
     navigate(next, 1, pageSize);
   }
 
   return {
     params, page, pageSize, search,
-    reset: (refresh: () => void) => search({}, refresh),
+    reset: () => search({}),
     changePage: (page: number, size: number) =>
       navigate(new URLSearchParams(params.toString()), size === pageSize ? page : 1, size),
   };
