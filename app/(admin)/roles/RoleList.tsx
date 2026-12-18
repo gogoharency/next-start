@@ -1,18 +1,11 @@
 "use client";
 
-import { Avatar, Form, Input, type TableColumnsType } from "antd";
+import { Alert, Button, Avatar, Form, Input, type TableColumnsType } from "antd";
 import DataTable from "@/components/DataTable";
 import SearchForm from "@/components/SearchForm";
 import { useTable } from "@/hooks/useTable";
-import type { Role } from "./roles.server";
-
-interface RoleListProps {
-  rows: Role[];
-  total: number;
-  page: number;
-  pageSize: number;
-  rolename: string;
-}
+import type { Role } from "./roles.types";
+import { useRolesQuery } from "./useRolesQuery";
 
 const columns: TableColumnsType<Role> = [
   { title: "ID", dataIndex: "id", width: 72 },
@@ -30,8 +23,12 @@ const columns: TableColumnsType<Role> = [
   { title: "角色名称", dataIndex: "rolename" },
 ];
 
-export default function RoleList({ rows, rolename, ...pagination }: RoleListProps) {
-  const table = useTable({ rolename }, pagination.pageSize);
+export default function RoleList() {
+  const table = useTable();
+  const rolename = table.params.get("rolename")?.trim() ?? "";
+  const { page, pageSize } = table;
+  const { data, isFetching, isError, refetch } = useRolesQuery({ rolename, page, pageSize });
+  const refresh = () => void refetch();
 
   return (
     <div className="flex flex-col gap-5">
@@ -41,7 +38,7 @@ export default function RoleList({ rows, rolename, ...pagination }: RoleListProp
           initialValues={{ rolename }}
           onSearch={table.search}
           onReset={table.reset}
-          loading={table.loading}
+          loading={isFetching}
         >
           <Form.Item name="rolename" label="角色名称">
             <Input placeholder="请输入角色名称" allowClear />
@@ -49,18 +46,30 @@ export default function RoleList({ rows, rolename, ...pagination }: RoleListProp
         </SearchForm>
       </div>
       <div>
-        <DataTable<Role>
-          heading={<h1 className="text-lg font-semibold text-slate-800">角色列表</h1>}
-          rowKey="id"
-          columns={columns}
-          dataSource={rows}
-          {...pagination}
-          loading={table.loading}
-          onPageChange={table.changePage}
-          onRefresh={table.refresh}
-          scroll={{ x: 320 }}
-        />
+        {isError ? (
+          <Alert
+            type="error"
+            title="角色列表加载失败"
+            action={<Button loading={isFetching} onClick={refresh}>重试</Button>}
+          />
+        ) : (
+          <DataTable<Role>
+            heading={<h1 className="text-lg font-semibold text-slate-800">角色列表</h1>}
+            rowKey="id"
+            columns={columns}
+            dataSource={data?.rows ?? []}
+            page={data?.page ?? page}
+            pageSize={pageSize}
+            total={data?.total ?? 0}
+            loading={isFetching}
+            onPageChange={table.changePage}
+            onRefresh={refresh}
+            scroll={{ x: 320 }}
+          />
+        )}
       </div>
     </div>
   );
 }
+
+

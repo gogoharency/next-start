@@ -1,5 +1,7 @@
 "use client";
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
 import { App, ConfigProvider, theme } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import dayjs from "dayjs";
@@ -9,6 +11,12 @@ import "dayjs/locale/zh-cn";
 dayjs.locale("zh-cn");
 
 export default function Providers({ children }: { children: React.ReactNode }) {
+  const [queryClient] = useState(() => new QueryClient({
+    defaultOptions: {
+      queries: { staleTime: 30_000, retry: false, refetchOnWindowFocus: false },
+    },
+  }));
+
   return (
     <ConfigProvider
       locale={zhCN}
@@ -20,7 +28,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         },
       }}
     >
-      <App>{children}</App>
+      <QueryClientProvider client={queryClient}>
+        <App>{children}</App>
+      </QueryClientProvider>
     </ConfigProvider>
   );
 }
+

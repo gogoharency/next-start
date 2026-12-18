@@ -1,29 +1,35 @@
 "use client";
 
-import { useTransition } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
-export function useTable(filters: Record<string, string>, pageSize: number) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [loading, startTransition] = useTransition();
+export function useTable() {
+  const params = useSearchParams();
+  const current = Number(params.get("page"));
+  const size = Number(params.get("pageSize"));
+  const page = Number.isInteger(current) && current > 0 && current <= 2147483647 ? current : 1;
+  const pageSize = [10, 20, 50].includes(size) ? size : 10;
 
-  function navigate(values: Record<string, string>, page: number, size: number) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(values)) {
-      if (value?.trim()) params.set(key, value.trim());
+  function navigate(next: URLSearchParams, page: number, size: number) {
+    next.set("page", String(page));
+    next.set("pageSize", String(size));
+    // 仅更新客户端查询状态，保留浏览器前进、后退记录。
+    if (next.toString() !== params.toString()) {
+      window.history.pushState(null, "", `?${next}${window.location.hash}`);
     }
-    params.set("page", String(page));
-    params.set("pageSize", String(size));
-    startTransition(() => router.push(`${pathname}?${params}`, { scroll: false }));
+  }
+
+  function search(values: Record<string, string>) {
+    const next = new URLSearchParams();
+    for (const [key, value] of Object.entries(values)) {
+      if (value?.trim()) next.set(key, value.trim());
+    }
+    navigate(next, 1, pageSize);
   }
 
   return {
-    loading,
-    search: (values: Record<string, string>) => navigate(values, 1, pageSize),
-    reset: () => navigate({}, 1, pageSize),
-    refresh: () => startTransition(() => router.refresh()),
+    params, page, pageSize, search,
+    reset: () => search({}),
     changePage: (page: number, size: number) =>
-      navigate(filters, size === pageSize ? page : 1, size),
+      navigate(new URLSearchParams(params.toString()), size === pageSize ? page : 1, size),
   };
 }
