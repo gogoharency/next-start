@@ -41,7 +41,7 @@ export default function RoleList() {
         <SearchForm<{ rolename: string }>
           key={rolename}
           initialValues={{ rolename }}
-          onSearch={table.search}
+          onSearch={(values) => table.search(values, refresh)}
           onReset={table.reset}
           loading={isFetching}
         >
@@ -68,7 +68,6 @@ export default function RoleList() {
             total={data?.total ?? 0}
             loading={isFetching}
             onPageChange={table.changePage}
-            onRefresh={refresh}
             scroll={{ x: 320 }}
           />
         )}

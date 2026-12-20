@@ -29,11 +29,18 @@ export function useTable() {
     }
   }
 
-  function search(values: Record<string, string>) {
+  function search(values: Record<string, string>, refresh?: () => void) {
     console.log(values)
     const next = new URLSearchParams();
     for (const [key, value] of Object.entries(values)) {
       if (value?.trim()) next.set(key, value.trim());
+    }
+    // 查询会回到第一页。仅比较表单字段，忽略 URL 参数顺序和无关参数。
+    if (refresh && page === 1 && Object.keys(values).every(
+      key => (params.get(key)?.trim() || null) === next.get(key),
+    )) {
+      refresh();
+      return;
     }
     navigate(next, 1, pageSize);
   }
