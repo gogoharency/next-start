@@ -59,7 +59,6 @@ export default function RoleList() {
           />
         ) : (
           <DataTable<Role>
-            heading={<h1 className="text-lg font-semibold text-slate-800">角色列表</h1>}
             rowKey="id"
             columns={columns}
             dataSource={data?.rows ?? []}
