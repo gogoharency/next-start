@@ -9,3 +9,5 @@ export interface Role {
 export interface RoleQuery extends PageParams {
   rolename?: string;
 }
+
+export type RoleOption = Pick<Role, "id" | "rolename">;

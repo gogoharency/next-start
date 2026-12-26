@@ -8,61 +8,97 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## 1. 工作范围与 Git
+# Next.js 前端开发规范
 
-- 只允许在本地修改任务所需的文件。保留用户已有改动，避免顺手重构、全量格式化或升级依赖。
-- 禁止执行任何 Git 操作，包括 `git status`、`git diff`、`git add`、`git commit`、`git push`、`git reset`、`git checkout`、`git stash`、`git rebase` 和 `git merge`。
-- 禁止创建或切换分支，禁止修改 `.git` 目录下的任何内容。
-- 由用户自行提交。交付时列出修改的文件、已执行的验证及结果，并给出建议的提交信息。
+## 1. 项目说明
 
-## 开工前检查
+本项目使用 Next.js App Router、React、TypeScript、Ant Design、Tailwind CSS、Axios、TanStack Query 和 Zustand。
 
-- 先读取 `package.json`、锁文件和相关配置，确认 Next.js、React、Ant Design、Tailwind CSS 的版本，以及已有脚本、路径别名和包管理器。
-- 从受影响的路由、组件和调用方入手，复用现有主题、请求层、组件和工具。新增依赖须有明确用途，并使用项目已有的包管理器维护锁文件。
-- 沿用现有目录结构。新增代码时，路由入口放在 `app/`，业务实现放在对应模块，跨业务复用的组件和工具放在现有共享目录。若项目使用 `src/`，沿用该布局。
-- 路由文件负责处理路由参数、读取页面所需数据和组合界面。复杂业务逻辑放在对应业务模块。共享层不得反向依赖具体页面或业务模块。
+先读[项目总则](../AGENTS.md)。禁止执行任何 Git 操作，包括只读命令。开发前检查依赖版本、锁文件、脚本、路径别名和已有实现。涉及框架能力时优先阅读当前安装版本的 `node_modules/next/dist/docs/`。保留上方 Next.js 自动管理的规则块。
 
-## Next.js 与 TypeScript
+## 2. 目录与模块组织
 
-- App Router 的页面和布局默认保留为 Server Component。在需要状态、事件、效果、浏览器 API 或客户端上下文的入口使用 `'use client'`，尽量将边界收在交互组件或 Provider。
-- 服务端访问数据库、内部接口和私密环境变量。只供服务端使用的模块可用 `server-only` 明确边界。传给 Client Component 的数据必须可被 React 序列化，并且只包含页面需要公开的字段。
-- Server Component 优先调用已有的服务端数据函数。供浏览器或外部调用方使用的 HTTP 接口按项目约定放在 Route Handler。写操作沿用项目现有的 Server Action 或接口方案。
-- 服务端对外部输入做运行时校验，并在读取或写入受保护资源时校验权限。维护调用方依赖的响应结构和错误语义。
-- 修改数据读取或写入时，检查缓存范围、用户隔离和更新后的失效行为。用户私有数据禁止进入跨用户共享的缓存。
-- 保持 TypeScript 类型检查。外部输入先校验再收窄。禁止通过 `any`、双重断言或关闭检查绕过类型错误。
+- `app/` 放应用路由、页面及服务端接口，`app/(admin)/` 放后台管理业务页面。
+- `components/` 放跨业务公共组件，`hooks/` 放可复用的 Hook，`stores/` 放全局客户端状态。
+- `lib/` 放公共请求层、基础工具及共享能力，`public/` 放静态资源。
+- 业务模块按功能组织页面、组件、接口和类型。简单业务保持结构简洁，复杂业务按需拆分，存在明确复用需求时再提取到公共目录。
 
-## Ant Design 与 Tailwind CSS
+## 3. Server Component 与 Client Component
 
-### 样式职责
+- 页面和布局默认保留 Server Component。页面入口负责页面组织、metadata 及必要的服务端逻辑。
+- 交互、状态、浏览器 API 和客户端 Hook 放在 Client Component，尽量缩小客户端边界。
+- 复杂交互页面可采用客户端数据请求。首屏性能、SEO 或服务端数据需求明确时，按需使用服务端读取或预取。
+- 私有模块、环境变量和凭据留在服务端。传给客户端的数据应可序列化且仅包含必要的公开字段。
+- 按实际异步渲染需求使用 Suspense。先查明预渲染和水合问题的原因，避免盲目扩大客户端或 Suspense 边界。
 
-- 新增页面或较大改版时，先给出「区域 → 组件」映射表（区域 / 使用组件 / 关键 props），确认后再进入实现；小改动不要求。
-- Ant Design 提供 Button、Form、Table、Select、Modal、Drawer 等交互组件。优先使用组件公开的属性和行为接口。
-- Tailwind CSS 负责页面布局、网格、间距、宽高、断点和自定义内容的样式。布局样式优先落在业务容器上，例如用外层 `flex flex-wrap items-center gap-3` 排列工具栏按钮。
-- 通过现有 `ConfigProvider` 集中配置 Ant Design 的主题和语言。品牌色等需要在两套系统中共用的值，沿用已有设计变量或主题入口，避免在页面里各维护一份。
-- 定制 Ant Design 组件外观时，优先使用主题 Token 或组件 Token。局部定制用 `classNames` / `styles` 语义槽；`className` 只用于布局类（外边距、宽度等），改颜色、圆角、边框等组件已声明的属性不生效。
-- 禁止依赖内部 DOM 结构、运行时生成的类名或全局 `.ant-*` 覆盖。
-- Tailwind 条件样式使用包含完整类名的静态映射，例如 `{ success: 'text-green-600', error: 'text-red-600' }`。运行时才确定的值可通过 `style` 或 CSS 变量传入。
+## 4. React 开发规范
 
-### SSR、基础样式与层叠顺序
+- 合理拆分组件，优先使用派生数据，避免重复维护相同状态。依赖旧状态时使用函数式更新，不直接修改 React State。
+- 根据实际需要使用 `useEffect` 和 `useLayoutEffect`，可直接计算的数据不通过 Effect 同步。
+- `useMemo`、`useCallback` 和 `memo` 按性能需求使用。区分组件重新渲染、重新挂载和页面刷新。
 
-- 沿用现有 Provider 和 SSR 样式入口。App Router 使用 Ant Design CSS-in-JS 且需要新建首屏样式注入时，按当前版本的官方集成方式接入 `@ant-design/nextjs-registry`。主题 Provider 可以封装成 Client Component，根布局继续保留服务端边界。
-- 全局 CSS 集中管理。改动 Tailwind Preflight、Ant Design `reset.css` 或 CSS 层叠顺序前，先确认现有的基础样式来源。新增第二套 reset 时，明确它的级联层和启用原因。
-- 使用 CSS `@layer` 协调优先级时，同时核对 Ant Design 样式的入层方式和 Tailwind 主版本。SSR 时确认层顺序声明早于对应层的注入样式。避免通过全局 `!important` 解决样式冲突。
-- 现状已确认：Tailwind 4 的 preflight 输出在 `@layer base` 内，Ant Design 的 CSS-in-JS 样式未分层；未分层样式优先于一切分层样式，因此 preflight 不会覆盖组件样式。不要为此删除 preflight，也不要引入 scoped-preflight 之类插件。
-- 不要用 `StyleProvider` 的 `layer` 能力把 Ant Design 样式塞进 CSS 层：组件库会据此关闭运行时样式注入，弹层和按需挂载的组件可能丢失样式。
-- 改动 Provider、主题或全局样式后，验证直接刷新和客户端路由跳转。重点检查 Button、Form、Table，以及 Select、Modal 等弹层的首屏样式、定位和层级。
+## 5. Ant Design 与 Tailwind CSS
 
-## 数据、表单与交互
+### 职责划分与页面开发
 
-- Ant Design Form 管理表单字段值、校验和错误提示。服务端写入时再校验一次。提交期间提供加载反馈，并根据操作性质防止重复提交。
-- 交互页面按实际场景处理加载、空数据、失败和成功状态。请求失败后保留可继续编辑的输入，并提供适当的重试入口。
-- 远程筛选、分页和排序保持同一查询状态来源。需要刷新恢复、分享或支持前进后退时，将这些状态同步到 URL。
-- 保留语义标签、键盘操作和可见的焦点状态。纯图标按钮提供可访问名称。表单错误应与字段对应。
-- 密钥和服务端凭据只保存在服务端。仅对可公开的值使用 `NEXT_PUBLIC_`。日志和错误响应不得输出凭据或用户敏感数据。
+- Ant Design 提供 UI 组件和交互能力，Tailwind CSS 负责布局、间距、尺寸和响应式样式。可以根据业务需求实现自定义组件和样式。
+- 优先复用现有页面布局和设计风格。普通控件直接使用 Ant Design，公共业务组件根据复用需求封装。
+- 优先使用主题 Token、公开 props、`classNames` 和 `styles` 调整组件外观。避免依赖内部 DOM、运行时类名、全局覆盖或滥用 `!important`。
+- 兼顾移动端和桌面端。保留语义、键盘操作、焦点反馈和纯图标按钮的可访问名称。
+- 新增页面或大规模 UI 改版时，先列出区域、组件及关键交互，确认后再实施。小范围 UI 修改可以直接按明确需求完成。
 
-## 验证与交付
+### SSR 与基础样式
 
-- 以 `package.json` 的实际脚本为准，执行与本次改动相关的 lint、类型检查、测试和构建。已有脚本或校验流程优先复用。
-- 涉及业务流程时，通过正常页面入口验证主流程与受影响的异常分支。涉及布局或全局样式时，检查窄屏、桌面和受影响的键盘交互。
-- 修改权限、数据写入或缓存行为时，覆盖对应的权限边界、重复操作和数据刷新场景。修复回归时，优先使用现有测试覆盖缺失的用例。
-- 交付说明包含变更文件、行为变化、验证结果和建议提交信息。如有验证无法执行，写明具体原因。
+- 保留现有 AntdRegistry、ConfigProvider、统一主题和中文语言配置。
+- 保留 Tailwind CSS Preflight。调整全局 CSS 加载顺序或 CSS Layer 前先核对现有样式来源和 SSR 注入方式。
+- 修改全局样式或 Provider 后，验证直接刷新、客户端路由切换、下拉框和弹窗等按需挂载的组件。
+
+## 6. 公共组件
+
+- [SearchForm](components/SearchForm/index.tsx) 处理筛选表单及查询交互。[DataTable](components/DataTable/index.tsx) 处理表格展示、分页和工具栏。
+- 保持 API 简洁，优先使用组合、插槽和现有扩展能力。展示组件不依赖具体业务接口或业务实体。
+- 不为个别需求增加大量公共配置。特殊页面可以直接使用 Ant Design 原生组件。
+
+## 7. 状态管理
+
+| 状态 | 优先使用 |
+| --- | --- |
+| 局部交互 | React State |
+| 表单草稿及校验 | Ant Design Form |
+| 需要恢复、分享的已提交查询条件 | URL |
+| 跨组件、跨页面的客户端状态 | Zustand |
+| 服务端数据及请求状态 | TanStack Query |
+
+避免把所有状态集中到 Zustand，在多个工具中重复存储同一份数据，或将尚未提交的表单草稿用作正式查询条件。
+
+## 8. HTTP 请求规范
+
+- 浏览器业务请求复用 [Axios 实例](lib/http/client.ts)，由 `lib/http` 管理基础配置。普通业务请求沿用 `/api/backend` 前缀，业务函数只写相对路径。
+- 请求函数和类型按所属模块维护。对外部响应做必要的运行时校验，查询请求按需传递 AbortSignal。
+- 统一处理请求超时、异常及认证逻辑。不要静默吞掉错误、重复创建实例或硬编码后端地址。
+- 服务端请求按场景使用 fetch 或服务端请求工具，避免导入客户端专属模块。代理策略见[架构文档](../docs/architecture.md)。
+
+## 9. TanStack Query
+
+- 服务端查询优先使用 `useQuery`，写操作优先使用 `useMutation`。写入成功后按影响范围刷新或失效相关查询。
+- `queryKey` 包含影响结果的有效参数，请求函数接收并传递 `signal`。
+- 处理加载、空数据、错误及重试。相同条件主动查询使用 `refetch()`，避免同一次操作同时触发自动查询和手动刷新。不要添加随机数或时间戳强制改变查询键。
+- 沿用 [QueryClient 全局配置](app/providers.tsx)。特殊业务根据数据时效性单独设置缓存策略。
+
+## 10. 列表开发
+
+- 普通后台列表优先参考 roles 和 users。使用 `useTable` 管理查询参数和分页，组合 SearchForm 与 DataTable，由 TanStack Query 管理请求。
+- 需要恢复的条件及分页同步至 URL，Zustand 记忆菜单地址。字典数据优先复用 `useDict`。
+- 不默认新增独立的列表刷新按钮。复杂列表可按业务特点扩展。参照[业务开发实践](../docs/development.md)。
+
+## 11. 路由与页面导航
+
+- 普通页面导航优先使用 `next/link`，客户端交互跳转按需使用 `useRouter`。根据场景使用 `usePathname` 和 `useSearchParams`。服务端跳转使用 Next.js 服务端导航能力。
+- 列表参数优先沿用 History API 同步方案，验证浏览器前进、后退和刷新后的状态一致性。
+- 区分 Next.js 页面导航的 RSC 请求和实际业务接口请求。
+
+## 12. 验证与交付
+
+在本目录按影响执行 `npm run lint`、`npx tsc --noEmit`、`npm run build`。使用非默认构建方式时说明实际验证范围。
+
+涉及页面交互时验证正常流程、加载、空数据、异常、直接刷新、客户端导航、重复提交、数据更新及相关响应式布局。交付遵循项目总则。

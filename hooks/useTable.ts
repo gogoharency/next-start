@@ -4,7 +4,9 @@ import { useLayoutEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTableStore } from "@/stores/useTableStore";
 
-export function useTable() {
+type SearchValue = string | number | boolean | readonly (string | number)[] | null | undefined;
+
+export function useTable(defaultRefresh?: () => void) {
   const params = useSearchParams();
   const pathname = usePathname();
   const setTableUrl = useTableStore((state) => state.setTableUrl);
@@ -29,14 +31,18 @@ export function useTable() {
     }
   }
 
-  function search(values: Record<string, string>, refresh?: () => void) {
-    console.log(values)
+  function search(values: Record<string, SearchValue>, refresh = defaultRefresh) {
     const next = new URLSearchParams();
     for (const [key, value] of Object.entries(values)) {
-      if (value?.trim()) next.set(key, value.trim());
+      const text = String(value ?? "").trim();
+      if (text) next.set(key, text);
     }
-    // 查询会回到第一页。仅比较表单字段，忽略 URL 参数顺序和无关参数。
-    if (refresh && page === 1 && Object.keys(values).every(
+    // 重置时没有提交字段，需要比较 URL 上原有的筛选条件。
+    const keys = Object.keys(values);
+    const filters = keys.length ? keys : Array.from(params.keys()).filter(
+      key => key !== "page" && key !== "pageSize",
+    );
+    if (refresh && page === 1 && filters.every(
       key => (params.get(key)?.trim() || null) === next.get(key),
     )) {
       refresh();
@@ -45,9 +51,12 @@ export function useTable() {
     navigate(next, 1, pageSize);
   }
 
+  function reset() {
+    search({});
+  }
+
   return {
-    params, page, pageSize, search,
-    reset: () => search({}),
+    params, page, pageSize, search, reset,
     changePage: (page: number, size: number) =>
       navigate(new URLSearchParams(params.toString()), size === pageSize ? page : 1, size),
   };

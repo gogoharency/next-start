@@ -8,7 +8,6 @@ export default function DataTable<T extends object>({
   page,
   pageSize,
   total,
-  heading,
   toolbar,
   onPageChange,
   onRefresh,
@@ -16,15 +15,12 @@ export default function DataTable<T extends object>({
 }: DataTableProps<T>) {
   return (
     <>
-      {(heading || toolbar || onRefresh) && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          {heading}
-          <div className="ml-auto flex gap-2">
-            {toolbar}
-            {onRefresh && (
-              <Button aria-label="刷新列表" icon={<ReloadOutlined />} onClick={onRefresh} />
-            )}
-          </div>
+      {(toolbar || onRefresh) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {toolbar}
+          {onRefresh && (
+            <Button aria-label="刷新列表" icon={<ReloadOutlined />} onClick={onRefresh} />
+          )}
         </div>
       )}
       <Table<T>

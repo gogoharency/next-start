@@ -25,7 +25,7 @@ const columns: TableColumnsType<Role> = [
 ];
 
 export default function RoleList() {
-  const table = useTable();
+  const table = useTable(refresh);
   const rolename = table.params.get("rolename")?.trim() ?? "";
   const { page, pageSize } = table;
   const params = { rolename: rolename || undefined, page, pageSize };
@@ -33,7 +33,10 @@ export default function RoleList() {
     queryKey: ["roles", params],
     queryFn: ({ signal }) => getRoles(params, signal),
   });
-  const refresh = () => void refetch();
+
+  function refresh(): void {
+    void refetch();
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -41,7 +44,7 @@ export default function RoleList() {
         <SearchForm<{ rolename: string }>
           key={rolename}
           initialValues={{ rolename }}
-          onSearch={(values) => table.search(values, refresh)}
+          onSearch={table.search}
           onReset={table.reset}
           loading={isFetching}
         >
